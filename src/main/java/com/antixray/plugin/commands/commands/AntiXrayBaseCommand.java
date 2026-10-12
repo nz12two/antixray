@@ -112,7 +112,20 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Component.text("  Peak Risk: ", NamedTextColor.GRAY)
                 .append(Component.text(String.format("%.1f", peakScore), getScoreColor(peakScore))));
         sender.sendMessage(Component.text("  Total Flags: ", NamedTextColor.GRAY)
-                .append(Component.text(String.valueOf(flags), NamedTextColor.WHITE)));
+                .append(Component.text(String.valueOf(flags),
+                        flags > 0 ? NamedTextColor.RED : NamedTextColor.WHITE)));
+
+        // Medido: com o decaimento temporal, o Risk Score volta a 0 logo que o
+        // jogador para de minerar, enquanto o pico e as flags ficam. A tela
+        // mostrava "Risk Score: 0,0" em cima de "Total Flags: 1" e lia como
+        // plugin quebrado. O flag e o fato; o score corrente e so o agora.
+        if (flags > 0 && score < peakScore) {
+            sender.sendMessage(Component.text("  Status: ", NamedTextColor.GRAY)
+                    .append(Component.text("FLAGGED", NamedTextColor.RED))
+                    .append(Component.text(String.format(
+                            " — risco caiu de %.1f para %.1f apos parar de minerar (pico preservado)",
+                            peakScore, score), NamedTextColor.DARK_GRAY)));
+        }
         return true;
     }
 
@@ -153,6 +166,30 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
 
         sender.sendMessage(PREFIX.append(Component.text(" Detailed Info: ", NamedTextColor.GOLD))
                 .append(Component.text(target.getName(), NamedTextColor.WHITE)));
+
+        // O veredito vem ANTES dos contadores. Medido: /ax info nao mostrava
+        // risco nenhum — quem abria o painel de um jogador marcado via ate
+        // "Ores found: 27" sem nenhuma linha dizendo que ele estava marcado.
+        // Investigacao que esconde o proprio resultado faz o moderator
+        // conclui que nada aconteceu.
+        double infoScore = data.getRiskProfile().getCurrentRiskScore();
+        double infoPeak = data.getRiskProfile().getPeakRiskScore();
+        int infoFlags = data.getRiskProfile().getTotalFlags();
+        sender.sendMessage(Component.text("  Risk Score: ", NamedTextColor.GRAY)
+                .append(Component.text(String.format("%.1f", infoScore), getScoreColor(infoScore))));
+        sender.sendMessage(Component.text("  Peak Risk: ", NamedTextColor.GRAY)
+                .append(Component.text(String.format("%.1f", infoPeak), getScoreColor(infoPeak))));
+        sender.sendMessage(Component.text("  Total Flags: ", NamedTextColor.GRAY)
+                .append(Component.text(String.valueOf(infoFlags),
+                        infoFlags > 0 ? NamedTextColor.RED : NamedTextColor.WHITE)));
+        if (infoFlags > 0 && infoScore < infoPeak) {
+            sender.sendMessage(Component.text("  Status: ", NamedTextColor.GRAY)
+                    .append(Component.text("FLAGGED", NamedTextColor.RED))
+                    .append(Component.text(String.format(
+                            " — risco caiu de %.1f para %.1f apos parar de minerar (pico preservado)",
+                            infoPeak, infoScore), NamedTextColor.DARK_GRAY)));
+        }
+
         sender.sendMessage(Component.text("  Blocks mined: ", NamedTextColor.GRAY)
                 .append(Component.text(String.valueOf(data.getTotalBlocksMined()), NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("  Ores found: ", NamedTextColor.GRAY)
