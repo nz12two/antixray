@@ -11,6 +11,14 @@ import java.util.*;
 public class ClusterDetector extends Detector {
     private static final int MIN_EVENTS = 50;
     private static final double CLUSTER_RADIUS = 8.0;
+    /** Pares examinados abaixo disso não dizem nada sobre o padrão do jogador. */
+    private static final int MIN_PAIRS = 10;
+    /**
+     * Fração dos pares de minério que precisam estar dentro de {@link #CLUSTER_RADIUS}.
+     * Mining legítimo espalha as descobertas; 0.6 significa que a maioria dos pares
+     * é vizinha, o que não acontece por acaso.
+     */
+    private static final double CLUSTER_DENSITY_THRESHOLD = 0.6;
 
     public ClusterDetector() {
         super("ClusterDetector", "Detects unnatural clustering of rare ore discoveries within small areas");
@@ -31,14 +39,14 @@ public class ClusterDetector extends Detector {
         }
 
         int tightClusters = 0;
-        int totalClusters = 0;
+        int totalPairs = 0;
 
         for (List<Location> locations : oreLocations.values()) {
             if (locations.size() < 2) continue;
-            totalClusters++;
 
             for (int i = 0; i < locations.size(); i++) {
                 for (int j = i + 1; j < locations.size(); j++) {
+                    totalPairs++;
                     double dist = locations.get(i).distance(locations.get(j));
                     if (dist < CLUSTER_RADIUS) {
                         tightClusters++;
@@ -47,22 +55,25 @@ public class ClusterDetector extends Detector {
             }
         }
 
-        if (totalClusters == 0) return null;
-        double clusterRatio = (double) tightClusters / totalClusters;
+        // O denominador antigo era o número de TIPOS de minério, não de pares:
+        // um jogador que só acha diamante gerava razão 190/1 = 190 e travava no
+        // teto de 100. Agora a razão é densidade de pares e vive em 0..1.
+        if (totalPairs < MIN_PAIRS) return null;
+        double clusterDensity = (double) tightClusters / totalPairs;
 
-        if (clusterRatio > 2.0) {
-            double score = Math.min(100, clusterRatio * 20);
-            double confidence = Math.min(100, tightClusters * 15);
+        if (clusterDensity > CLUSTER_DENSITY_THRESHOLD) {
+            double score = Math.min(100, clusterDensity * 100);
+            double confidence = Math.min(100, tightClusters * 5);
 
             return new DetectionResult.Builder()
                     .detectorName(getName())
                     .score(score)
                     .confidence(confidence)
-                    .reason(String.format("Ore clustering: %d tight clusters in %d ore types (%.1f ratio)",
-                            tightClusters, totalClusters, clusterRatio))
-                    .addEvidence("Tight clusters: " + tightClusters)
-                    .addEvidence("Ore types: " + totalClusters)
-                    .addEvidence("Cluster ratio: " + String.format("%.1f", clusterRatio))
+                    .reason(String.format("Ore clustering: %d/%d ore pairs within %.0f blocks (%.0f%% dense)",
+                            tightClusters, totalPairs, CLUSTER_RADIUS, clusterDensity * 100))
+                    .addEvidence("Tight pairs: " + tightClusters)
+                    .addEvidence("Pairs examined: " + totalPairs)
+                    .addEvidence("Cluster density: " + String.format("%.0f%%", clusterDensity * 100))
                     .build();
         }
 

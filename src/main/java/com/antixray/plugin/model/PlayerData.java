@@ -56,7 +56,24 @@ public class PlayerData {
     public String getPlayerName() { return playerName; }
     public void setPlayerName(String v) { this.playerName = v; }
     public Deque<MiningEvent> getRecentEvents() { return recentEvents; }
-    public List<Location> getMiningPath() { return miningPath; }
+
+    /**
+     * Snapshot do caminho de mineração.
+     * <p>
+     * Devolver a lista viva quebrava o contrato: o chamador (detector no tier
+     * HEAVY, que roda em thread do ForkJoinPool) iterava fora do {@code writeLock}
+     * enquanto a main thread chamava {@link #addPathLocation}, produzindo
+     * {@code ConcurrentModificationException}. A cópia é feita sob o read lock, que
+     * exclui os escritores, então o snapshot é consistente.
+     */
+    public List<Location> getMiningPath() {
+        readLock.lock();
+        try {
+            return Collections.unmodifiableList(new ArrayList<>(miningPath));
+        } finally {
+            readLock.unlock();
+        }
+    }
 
     public PlayerSession getCurrentSession() {
         readLock.lock();
@@ -164,7 +181,16 @@ public class PlayerData {
         public void incrementFlags() { synchronized (lock) { this.totalFlags++; } }
         public long getLastFlagTime() { synchronized (lock) { return lastFlagTime; } }
         public void setLastFlagTime(long v) { synchronized (lock) { this.lastFlagTime = v; } }
-        public Map<String, Double> getDetectorScores() { synchronized (lock) { return detectorScores; } }
+        /**
+         * Snapshot dos scores por detector. Devolver o mapa vivo sob lock não
+         * protege nada: o chamador itera fora do {@code synchronized}, então a
+         * garantia é falsa e a HashMap pode mudar durante a iteração.
+         */
+        public Map<String, Double> getDetectorScores() {
+            synchronized (lock) {
+                return Collections.unmodifiableMap(new HashMap<>(detectorScores));
+            }
+        }
         public long getLastDecayTime() { synchronized (lock) { return lastDecayTime; } }
         public void setLastDecayTime(long v) { synchronized (lock) { this.lastDecayTime = v; } }
     }

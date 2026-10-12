@@ -105,6 +105,15 @@ public class BlockBreakCollector implements Listener {
         sessionCollectorData(player, data);
         data.addEvent(miningEvent);
         eventBus.post(miningEvent);
+
+        // Contagem de minerio. Sem isto totalOresFound fica sempre 0 (ninguem
+        // chamava setTotalOresFound) e os detectores que dependem de "quanto
+        // minerio achou" — Luck, RareOre, MiningEfficiency, HiddenOre e o
+        // oresPerMinute do FeatureExtractor — medem zero para sempre.
+        if (rareOre) {
+            data.setTotalOresFound(data.getTotalOresFound() + 1);
+            data.getCurrentSession().incrementOresFound();
+        }
     }
 
     private void sessionCollectorData(Player player, PlayerData data) {

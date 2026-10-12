@@ -4,7 +4,7 @@ plugins {
 }
 
 group 'com.antixray'
-version '2.0.0'
+version '2.5.0'
 
 java.sourceCompatibility = JavaVersion.VERSION_21
 java.targetCompatibility = JavaVersion.VERSION_21
@@ -32,6 +32,17 @@ dependencies {
     implementation 'com.google.code.gson:gson:2.11.0'
     // slf4j-simple NÃO deve ser incluído — conflita com o logger do Paper.
     // O Paper já fornece a implementação SLF4J via log4j-slf4j-impl.
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    // paper-api no classpath de teste: PlayerData expõe List<Location>, então o
+    // teste de concorrência do miningPath não carrega sem ele.
+    testImplementation 'io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed', 'skipped' }
 }
 
 tasks.withType(JavaCompile) {
