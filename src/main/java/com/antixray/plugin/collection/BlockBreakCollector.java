@@ -50,6 +50,11 @@ public class BlockBreakCollector implements Listener {
         Material.OBSIDIAN, Material.MAGMA_BLOCK, Material.GLOWSTONE,
         Material.AMETHYST_BLOCK, Material.BUDDING_AMETHYST,
         Material.PACKED_ICE, Material.DIRT, Material.ROOTED_DIRT, Material.MUD,
+        // Superficie. Medido: faltando estes, minerar na superficie contava quase
+        // nada — o filtro descartava o bloco antes do incrementBlocksMined() e o
+        // jogador sumia do registro do plugin (178 blocos cavados -> 12 contados).
+        Material.GRASS_BLOCK, Material.SAND, Material.RED_SAND,
+        Material.PODZOL, Material.MYCELIUM, Material.COARSE_DIRT,
         // Sculk
         Material.SCULK, Material.SCULK_VEIN,
         Material.SCULK_CATALYST, Material.SCULK_SENSOR, Material.SCULK_SHRIEKER,

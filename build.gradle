@@ -55,6 +55,16 @@ shadowJar {
     relocate 'com.google.gson', 'com.antixray.libs.gson'
     archiveBaseName.set('AntiXray')
     archiveClassifier.set('')
+    // Assinatura no proprio jar: sobrevive a quem redistribui o binario sem o
+    // README. plugin.yml sozinho nao cobre quem pega o .jar pronto.
+    manifest {
+        attributes(
+            'Implementation-Title'   : 'AntiXray',
+            'Implementation-Version' : project.version,
+            'Implementation-Vendor'  : 'nz12two',
+            'Implementation-Author'  : 'nz12two'
+        )
+    }
 }
 
 build {
