@@ -46,6 +46,8 @@ rare-ores:
   - EMERALD_ORE
   - DEEPSLATE_EMERALD_ORE
   - ANCIENT_DEBRIS
+  - GOLD_ORE
+  - DEEPSLATE_GOLD_ORE
 
 # Performance Tuning
 performance:
@@ -73,7 +75,7 @@ detectors:
     weight: 15
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   tunnel:
@@ -81,7 +83,7 @@ detectors:
     weight: 12
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   branchmining:
@@ -89,7 +91,7 @@ detectors:
     weight: 10
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   walltracking:
@@ -97,7 +99,7 @@ detectors:
     weight: 14
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   hiddenore:
@@ -105,7 +107,7 @@ detectors:
     weight: 13
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   pathfinding:
@@ -113,7 +115,7 @@ detectors:
     weight: 10
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   rotation:
@@ -129,7 +131,7 @@ detectors:
     weight: 8
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   oreratio:
@@ -153,7 +155,7 @@ detectors:
     weight: 7
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   direction:
@@ -161,7 +163,7 @@ detectors:
     weight: 11
     threshold: 50
     punishment: []
-    cooldown: 30
+    cooldown: 5
     debug: false
     confidence-threshold: 30
   rareore:
