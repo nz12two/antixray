@@ -194,12 +194,20 @@ public class DetectionModule extends Module {
 
 
 
+    /**
+     * Eventos no buffer antes de a pipeline rodar. Medido 2026-10-12: uma rodada
+     * de 80 blocos com 28 minerios nao disparou NENHUM dos 21 detectores — o loop
+     * exige 50 eventos no buffer, e nada disso aparecia na tela, entao o numero
+     * de risco 0,0 nao dizia se o plugin estava olhando ou nao.
+     */
+    public static final int MIN_EVENTOS_PARA_DETECTAR = 50;
+
     private void processDetections() {
         for (Map.Entry<UUID, PlayerData> entry : dataManager.getAll().entrySet()) {
             PlayerData data = entry.getValue();
             if (!data.isTracked()) continue;
             if (!data.getCurrentSession().isActive()) continue;
-            if (data.getRecentEvents().size() < 50) continue;
+            if (data.getRecentEvents().size() < MIN_EVENTOS_PARA_DETECTAR) continue;
 
             MiningFeatures features = featureModule.getOrCompute(data);
             if (!features.hasMinData()) continue;

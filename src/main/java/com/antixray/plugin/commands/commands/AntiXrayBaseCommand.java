@@ -192,6 +192,21 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
                             infoPeak, infoScore), NamedTextColor.DARK_GRAY)));
         }
 
+        // As contagens acima NAO sao o que a pipeline exige. O loop de deteccao so
+        // roda com >= 50 eventos no buffer (DetectionModule:202), sessao ativa e
+        // jogador marcado — e sem nenhum desses numeros na tela, "Blocks mined:
+        // 80" convence ninguem de que a deteccor rodou. Medido 2026-10-12: 80
+        // blocos minerados, 28 minerios, e zero disparo em 21 detectores.
+        int buffer = data.getRecentEvents().size();
+        boolean pronto = buffer >= DetectionModule.MIN_EVENTOS_PARA_DETECTAR
+                && data.getCurrentSession().isActive() && data.isTracked();
+        sender.sendMessage(Component.text("  Deteccao: ", NamedTextColor.GRAY)
+                .append(Component.text(pronto ? "ATIVA" : "PARADA",
+                        pronto ? NamedTextColor.GREEN : NamedTextColor.RED))
+                .append(Component.text("  buffer " + buffer + "/" + DetectionModule.MIN_EVENTOS_PARA_DETECTAR
+                        + "  sessao " + (data.getCurrentSession().isActive() ? "ativa" : "inativa")
+                        + "  marcado " + data.isTracked(), NamedTextColor.DARK_GRAY)));
+
         sender.sendMessage(Component.text("  Blocks mined: ", NamedTextColor.GRAY)
                 .append(Component.text(String.valueOf(data.getTotalBlocksMined()), NamedTextColor.WHITE)));
         sender.sendMessage(Component.text("  Ores found: ", NamedTextColor.GRAY)
