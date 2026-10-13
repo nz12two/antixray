@@ -48,6 +48,28 @@ public class BranchMiningDetector extends Detector {
         if (totalChanges < 5) return null;
         double branchRatio = (double) branches / totalChanges;
 
+        // Payout: ramo que nao paga nao e x-ray.
+        //
+        // Medido 2026-10-13 no harness. Este detector so media GEOMETRIA, e a
+        // geometria e a mesma nos dois lados: o roteiro de mineracao honesta tem
+        // as intencoes descer-largo (abre uma galeria lateral curta) e voltar
+        // (sobe, o veio nao pagou), que SAO strip mining de verdade. Por isso a
+        // assinatura de retorno testada antes nao separava os dois.
+        //
+        // O que separa e o que o ramo entrega. Nas mesmas rodadas:
+        //   honesto -> 0 minerio em 178-203 blocos, risco achata em 68
+        //   xray    -> 21 minerios em 81 blocos, risco crava em 71
+        // E 68 e 71 sao 3 pontos. O TemporalRiskEngine faz media ponderada e
+        // nunca passa do lote atual, entao com essa separacao nenhuma
+        // acumulacao sobe o trapaceiro sem levar o honesto junto. Enquanto o
+        // honesto produzir 68 nao existe folga para acumular. Aqui o detector
+        // se cala quando o ramo nao paga.
+        int blocos = data.getTotalBlocksMined();
+        int ores = data.getTotalOresFound();
+        if (blocos >= 50 && ores == 0) {
+            return null;
+        }
+
         if (branchRatio > 0.30) {
             double score = Math.min(100, branchRatio * 120);
             double confidence = Math.min(100, (double) totalChanges);
