@@ -239,9 +239,18 @@ public class DetectionModule extends Module {
                 if (isOnCooldown(data.getPlayerId(), r.getDetectorName(), config.cooldown)) continue;
                 if (r.getConfidence() < config.confidenceThreshold) continue;
 
+                // O portao usava `config.threshold` (50) num metodo cujo parametro
+                // se chama `configWeight`. Medido 2026-10-12: o portao ficava
+                // 50 * adjustedThreshold/10 = 44 — um detector tinha de marcar 44 de
+                // 100 so para entrar na conta. Nenhum passa, entao o plugin
+                // media 0,0 com 28 minerios em 80 blocos. Ele so "funcionava"
+                // depois que o DynamicWeight decaia o valor ate perto de 0.1,
+                // abria o portao por acidente e o consenso do RISCO subia.
+                // Com `config.weight` (5-15) o portao cai para ~10 e o detector
+                // mais pesado continua exigindo mais prova, que e o sentido.
                 double effectiveWeight = dynamicWeight != null
-                        ? dynamicWeight.getEffectiveWeight(r.getDetectorName(), config.threshold)
-                        : config.threshold;
+                        ? dynamicWeight.getEffectiveWeight(r.getDetectorName(), config.weight)
+                        : config.weight;
                 if (r.getScore() < effectiveWeight * (adjustedThreshold / 10.0)) continue;
 
                 validResults.add(r);

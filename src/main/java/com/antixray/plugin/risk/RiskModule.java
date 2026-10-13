@@ -3,6 +3,7 @@ package com.antixray.plugin.risk;
 import com.antixray.plugin.AntiXrayPlugin;
 import com.antixray.plugin.core.Module;
 import com.antixray.plugin.core.EventBus;
+import com.antixray.plugin.config.ConfigLoader;
 import com.antixray.plugin.config.ConfigLoader.DetectorConfig;
 import com.antixray.plugin.detection.result.DetectionBatch;
 import com.antixray.plugin.detection.result.DetectionResult;
@@ -112,7 +113,7 @@ public class RiskModule extends Module {
 
         double product = 1.0;
         for (DetectionResult r : results) {
-            double w = weights.getOrDefault(r.getDetectorName().toLowerCase(), 10.0);
+            double w = weights.getOrDefault(ConfigLoader.chave(r.getDetectorName()), 10.0);
             double normalizedWeight = w / totalWeight;
             double probability = (r.getScore() / 100.0) * (r.getConfidence() / 100.0);
             product *= (1.0 - probability * normalizedWeight);

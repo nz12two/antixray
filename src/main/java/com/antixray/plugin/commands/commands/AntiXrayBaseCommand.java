@@ -297,32 +297,45 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         DynamicWeight dw = plugin.getServiceRegistry().resolve(DynamicWeight.class);
-        sender.sendMessage(PREFIX.append(Component.text(" Detector Effective Weights:", NamedTextColor.GOLD)));
-        sender.sendMessage(Component.text("  Detector                  config    efetivo   drift    disparos",
+        var todos = plugin.getConfigLoader().getAllDetectorConfigs();
+        sender.sendMessage(Component.text("  [chaves carregadas: " + todos.size()
+                + (todos.isEmpty() ? " -> config.yml INERTE]" : " -> " + todos.keySet().stream().limit(4).toList()),
+                NamedTextColor.DARK_GRAY));
+        sender.sendMessage(PREFIX.append(Component.text(" Detector Gate (min score to count):", NamedTextColor.GOLD)));
+        sender.sendMessage(Component.text("  Detector                   weight    portao   drift    disparos",
                 NamedTextColor.GRAY));
 
         for (Detector d : api.getDetectors()) {
             var cfg = plugin.getConfigLoader().getDetectorConfig(d.getName());
-            double config = cfg != null ? cfg.threshold : 0;
-            double efetivo = dw != null ? dw.getEffectiveWeight(d.getName(), config) : config;
-            double drift = dw != null ? dw.driftFactor(d.getName(), config) : 1.0;
+            double weight = cfg != null ? cfg.weight : 0;
+            // O portao e o que decide se o detector entra na conta: peso efetivo
+            // x (adjustedThreshold/10). Mostrar so o peso escondia justamente o
+            // numero que explica o plugin inteiro estar em zero. Medido num perfil
+            // neutro (adjustedThreshold = 10); num jogador de confiança o fator
+            // cai e o portao baixa junto.
+            double efetivo = dw != null ? dw.getEffectiveWeight(d.getName(), weight) : weight;
+            double portao = efetivo;
+            double drift = dw != null ? dw.driftFactor(d.getName(), weight) : 1.0;
             var st = dw != null ? dw.getStats(d.getName()) : null;
             long disparos = st == null ? 0L : Math.round(st.totalDetections);
 
-            // Um detector com drift baixo e o que fica silencioso, e precisa
-            // saltar aos olhos antes do resto da linha.
-            NamedTextColor cor = drift > 0.9 ? NamedTextColor.GREEN
-                    : drift > 0.5 ? NamedTextColor.YELLOW : NamedTextColor.RED;
+            // Portao alto e o detector que cala: precisa saltar aos olhos.
+            NamedTextColor cor = portao < 20 ? NamedTextColor.GREEN
+                    : portao < 45 ? NamedTextColor.YELLOW : NamedTextColor.RED;
 
             sender.sendMessage(Component.text(String.format("  %-24s", d.getName()), NamedTextColor.WHITE)
-                    .append(Component.text(String.format(" %6.1f", config), NamedTextColor.GRAY))
-                    .append(Component.text(String.format(" %9.1f", efetivo), NamedTextColor.WHITE))
-                    .append(Component.text(String.format(" %7.2f", drift), cor))
+                    .append(Component.text(String.format(" %6.1f", weight), NamedTextColor.GRAY))
+                    .append(Component.text(String.format(" %8.1f", portao), cor))
+                    .append(Component.text(String.format(" %7.2f", drift),
+                            drift > 0.9 ? NamedTextColor.GREEN
+                                    : drift > 0.5 ? NamedTextColor.YELLOW : NamedTextColor.RED))
                     .append(Component.text(String.format(" %9d", disparos), NamedTextColor.DARK_GRAY)));
         }
-        sender.sendMessage(Component.text("  drift = efetivo/config. Abaixo de 0.50 o detector quase nao passa pelo portao.",
+        sender.sendMessage(Component.text("  portao = score minimo que o detector precisa marcar para entrar na conta,",
                 NamedTextColor.DARK_GRAY));
-        sender.sendMessage(Component.text("  Os pesos sao globais do servidor e so decaem; /ax reset zera.",
+        sender.sendMessage(Component.text("  num perfil neutro. Antes deste conserto o portao usava `threshold` (50) em vez",
+                NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("  de `weight`, e ficava em ~44: nenhum detector passa e o plugin media 0,0.",
                 NamedTextColor.DARK_GRAY));
         return true;
     }

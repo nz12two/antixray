@@ -118,8 +118,28 @@ public class ConfigLoader {
         weightConfig = new WeightConfig(weights);
     }
 
+    /**
+     * Chave canonica de um detector: sem o sufixo "Detector", em minuscula.
+     *
+     * Medido 2026-10-12: as chaves vinham do config.yml (`tunnel`, `rareore`) e a
+     * busca usava `detectorName.toLowerCase()`, que produz `tunneldetector`. Nunca
+     * casava, entao TODO detector caia no DEFAULT — peso 10, threshold 50, cooldown
+     * 30, confidence 30. Ou seja, a secao `detectors` do config.yml era inerte:
+     * todo peso, cooldown e limiar que alguem ja ajustou nunca chegou a rodar.
+     * Foi por isso que mexer no cooldown movia o erro de lugar semdraftar pra
+     * lugar nenhum — eu estava afinando um arquivo que o plugin nao lia.
+     *
+     * Aceita as duas formas, entao configs antigos com o nome inteiro funcionam.
+     */
+    public static String chave(String detectorName) {
+        String k = detectorName.toLowerCase().trim();
+        return k.endsWith("detector") ? k.substring(0, k.length() - "detector".length()) : k;
+    }
+
     public DetectorConfig getDetectorConfig(String detectorName) {
-        return detectorConfigs.getOrDefault(detectorName.toLowerCase(), DetectorConfig.DEFAULT);
+        if (detectorName == null) return DetectorConfig.DEFAULT;
+        DetectorConfig dc = detectorConfigs.get(chave(detectorName));
+        return dc != null ? dc : DetectorConfig.DEFAULT;
     }
 
     public DatabaseConfig getDatabaseConfig() { return databaseConfig; }
