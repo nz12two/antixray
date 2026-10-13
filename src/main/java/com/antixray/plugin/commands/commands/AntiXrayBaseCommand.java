@@ -4,6 +4,7 @@ import com.antixray.plugin.AntiXrayPlugin;
 import com.antixray.plugin.api.AntiXrayAPI;
 import com.antixray.plugin.detection.DetectionModule;
 import com.antixray.plugin.detection.Detector;
+import com.antixray.plugin.detection.DynamicWeight;
 import com.antixray.plugin.evidence.Evidence;
 import com.antixray.plugin.model.PlayerData;
 import com.antixray.plugin.model.PlayerDataManager;
@@ -56,6 +57,7 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
             case "falseflag" -> falseFlag(sender, args);
             case "fingerprint" -> showFingerprint(sender, args);
             case "stats" -> serverStats(sender);
+            case "weights" -> listWeights(sender);
             default -> {
                 sendHelp(sender);
                 yield true;
@@ -261,8 +263,67 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
             // pico sobrevivendo ao reset, o /ax top lia de volta o valor da
             // rodada anterior e nenhuma rodada comecava do zero.
             data.getRiskProfile().clearVerdict();
+
+            // O peso adaptativo e GLOBAL do servidor, nao do jogador: resetar so
+            // o PlayerData deixava o portao de deteccao calibrado pelo historico
+            // de todo mundo. Medido 2026-10-12 - quatro rodadas do mesmo ataque,
+            // banco zerado antes da primeira: 92,2 / 0 / 0 / 0. A primeira rodava,
+            // as seguintes nao, porque o DynamicWeight ja tinha decaido e ninguem
+            // via. Por isso o reset e de escopo do servidor.
+            DynamicWeight dw = plugin.getServiceRegistry().resolve(DynamicWeight.class);
+            if (dw != null) {
+                dw.reset();
+                sender.sendMessage(PREFIX.append(Component.text(" Veredito e pesos de detector zerados para "
+                        + target.getName(), NamedTextColor.GREEN)));
+                return true;
+            }
         }
         sender.sendMessage(PREFIX.append(Component.text(" Data reset for " + target.getName(), NamedTextColor.GREEN)));
+        return true;
+    }
+
+    /**
+     * O limiar efetivo de cada detector, ao lado do configurado.
+     *
+     * Medido 2026-10-12: {@code DynamicWeight.getEffectiveWeight} decide o PORTAO
+     * de entrada da deteccao (DetectionModule:245) e so decai ao longo da vida do
+     * servidor, sem reset e sem fronteira. O sintoma era o mesmo cenario dando 0
+     * numa rodada e 67,2 em outra com a config identica — e nao havia tela que
+     * dissesse por que. Esta e essa tela.
+     */
+    private boolean listWeights(CommandSender sender) {
+        if (!sender.hasPermission("antixray.admin")) {
+            sender.sendMessage(PREFIX.append(Component.text(" No permission.", NamedTextColor.RED)));
+            return true;
+        }
+        DynamicWeight dw = plugin.getServiceRegistry().resolve(DynamicWeight.class);
+        sender.sendMessage(PREFIX.append(Component.text(" Detector Effective Weights:", NamedTextColor.GOLD)));
+        sender.sendMessage(Component.text("  Detector                  config    efetivo   drift    disparos",
+                NamedTextColor.GRAY));
+
+        for (Detector d : api.getDetectors()) {
+            var cfg = plugin.getConfigLoader().getDetectorConfig(d.getName());
+            double config = cfg != null ? cfg.threshold : 0;
+            double efetivo = dw != null ? dw.getEffectiveWeight(d.getName(), config) : config;
+            double drift = dw != null ? dw.driftFactor(d.getName(), config) : 1.0;
+            var st = dw != null ? dw.getStats(d.getName()) : null;
+            long disparos = st == null ? 0L : Math.round(st.totalDetections);
+
+            // Um detector com drift baixo e o que fica silencioso, e precisa
+            // saltar aos olhos antes do resto da linha.
+            NamedTextColor cor = drift > 0.9 ? NamedTextColor.GREEN
+                    : drift > 0.5 ? NamedTextColor.YELLOW : NamedTextColor.RED;
+
+            sender.sendMessage(Component.text(String.format("  %-24s", d.getName()), NamedTextColor.WHITE)
+                    .append(Component.text(String.format(" %6.1f", config), NamedTextColor.GRAY))
+                    .append(Component.text(String.format(" %9.1f", efetivo), NamedTextColor.WHITE))
+                    .append(Component.text(String.format(" %7.2f", drift), cor))
+                    .append(Component.text(String.format(" %9d", disparos), NamedTextColor.DARK_GRAY)));
+        }
+        sender.sendMessage(Component.text("  drift = efetivo/config. Abaixo de 0.50 o detector quase nao passa pelo portao.",
+                NamedTextColor.DARK_GRAY));
+        sender.sendMessage(Component.text("  Os pesos sao globais do servidor e so decaem; /ax reset zera.",
+                NamedTextColor.DARK_GRAY));
         return true;
     }
 
@@ -362,6 +423,33 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
             hlm.labelNegative(target.getUniqueId());
             sender.sendMessage(PREFIX.append(Component.text(" Marked " + target.getName(), NamedTextColor.YELLOW))
                     .append(Component.text(" as false positive. Fingerprints labeled NEGATIVE.")));
+        }
+
+        // Fechando o elo que estava solto: o admin diz "foi falso positivo" e
+        // nada acontecia com os pesos dos detectores. `recordFalsePositive` nao
+        // tinha NENHUM chamador no plugin inteiro — o mecanismo que deveria
+        // aprender com falso positivo nao estava ligado em lugar nenhum, entao o
+        // DynamicWeight so tinha um caminho: decair. Agora os detectores que
+        // dispararam contra este jogador levam o aviso, que e a unica informacao
+        // que eles recebem sobre erro.
+        DynamicWeight dw = plugin.getServiceRegistry().resolve(DynamicWeight.class);
+        PlayerData data = plugin.getServiceRegistry().resolve(PlayerDataManager.class)
+                .get(target.getUniqueId());
+        int punidos = 0;
+        if (dw != null && data != null) {
+            for (String nome : data.getRiskProfile().getDetectorScores().keySet()) {
+                dw.recordFalsePositive(nome);
+                punidos++;
+            }
+            if (punidos > 0) {
+                sender.sendMessage(PREFIX.append(Component.text(" " + punidos
+                        + " detector(es) learning from this false positive.", NamedTextColor.YELLOW))
+                        .append(Component.text(" See /ax weights.", NamedTextColor.GRAY)));
+            } else {
+                sender.sendMessage(PREFIX.append(
+                        Component.text(" No detector had fired on this player — nothing to learn from.",
+                                NamedTextColor.DARK_GRAY)));
+            }
         }
         return true;
     }

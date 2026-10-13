@@ -67,6 +67,21 @@ public class DynamicWeight {
 
     public void reset() { weights.clear(); }
 
+    /**
+     * Quanto o peso efetivo caiu em relacao ao configurado.
+     *
+     * Medido 2026-10-12: {@link #getEffectiveWeight} alimenta o PORTAO de entrada
+     * da deteccao (DetectionModule:245), e o adapting so decai — nao ha retorno,
+     * nem fronteira, nem chamada de {@link #reset()}. Um servidor com semanas de
+     * uptime tem cada detector calibrado diferente de um servidor de uma hora, e
+     * nao havia lugar nenhum na tela que mostrasse isso. Enquanto for invisivel,
+     * calibrar e tiro no escuro: o numero muda e nao se sabe por que.
+     */
+    public double driftFactor(String detectorName, double configWeight) {
+        if (configWeight == 0) return 1.0;
+        return getEffectiveWeight(detectorName, configWeight) / configWeight;
+    }
+
     public static class DetectorWeight {
         public final String detectorName;
         public double reliability = 1.0;
