@@ -193,6 +193,29 @@ public class PlayerData {
         }
         public long getLastDecayTime() { synchronized (lock) { return lastDecayTime; } }
         public void setLastDecayTime(long v) { synchronized (lock) { this.lastDecayTime = v; } }
+
+        /**
+         * Zera o VEREDITO inteiro: score corrente, pico, flags e o mapa de scores
+         * por detector.
+         *
+         * Medido 2026-10-12: {@code /ax reset} chamava {@code clearData()} (que
+         * limpa eventos, caminho e contadores) e zerava só o score corrente. O
+         * pico sobrevivia — mandei {@code /ax reset}, o pico 51,6 continuou, e o
+         * {@code /ax top} leu 51,6 de volta do banco. Quem testa o plugin não
+         * consegue voltar ao zero: toda rodada seguinte carrega o veredito da
+         * anterior, e o resultado muda conforme o histórico acumulado. Por isso o
+         * mesmo cenário dava 0 numa sessão e 67,2 noutra com a mesma config.
+         */
+        public void clearVerdict() {
+            synchronized (lock) {
+                currentRiskScore = 0;
+                peakRiskScore = 0;
+                totalFlags = 0;
+                lastFlagTime = 0;
+                lastDecayTime = System.currentTimeMillis();
+                detectorScores.clear();
+            }
+        }
     }
 
     public static class MovementData {

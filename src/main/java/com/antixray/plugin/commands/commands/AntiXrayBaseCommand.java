@@ -257,7 +257,10 @@ public class AntiXrayBaseCommand implements CommandExecutor, TabCompleter {
         PlayerData data = plugin.getServiceRegistry().resolve(PlayerDataManager.class).get(target.getUniqueId());
         if (data != null) {
             data.clearData();
-            data.getRiskProfile().setCurrentRiskScore(0);
+            // Zera o veredito inteiro, nao so o score corrente. Medido 2026-10-12: com o
+            // pico sobrevivendo ao reset, o /ax top lia de volta o valor da
+            // rodada anterior e nenhuma rodada comecava do zero.
+            data.getRiskProfile().clearVerdict();
         }
         sender.sendMessage(PREFIX.append(Component.text(" Data reset for " + target.getName(), NamedTextColor.GREEN)));
         return true;
