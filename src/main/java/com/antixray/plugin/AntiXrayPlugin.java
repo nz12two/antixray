@@ -107,7 +107,19 @@ public class AntiXrayPlugin extends JavaPlugin {
         moduleManager.register(new ExplanationModule(this));
         moduleManager.register(new ReplayModule(this));
         moduleManager.register(new DriftModule(this));
-        moduleManager.register(new HistoricalLearningModule(this));
+        // `learning.enabled` desliga o aprendizado por fingerprints — o "banco de
+        // dados" que o admin liga e desliga. Padrao true: desligado, o plugin
+        // perde a memoria de sessao passada e so decide pela rodada atual.
+        //
+        // O modulo e registrado mesmo desligado, para que /ax fingerprint responda
+        // e diga que esta OFF, em vez de dar comando inexistente — um admin que
+        // desliga e nao consegue conferir o estado presume que quebrou.
+        if (getConfig().getBoolean("learning.enabled", true)) {
+            moduleManager.register(new HistoricalLearningModule(this));
+        } else {
+            getLogger().info("[Learning] desligado por config (learning.enabled=false): "
+                    + "sem fingerprints, sem store de referencia, pesos nao se adaptam.");
+        }
         moduleManager.register(new AutoValidationModule(this));
         moduleManager.register(new ObfuscationModule(this));
         moduleManager.register(new SIEMLogger(this));

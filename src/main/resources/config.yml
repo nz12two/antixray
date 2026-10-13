@@ -49,6 +49,27 @@ rare-ores:
   - GOLD_ORE
   - DEEPSLATE_GOLD_ORE
 
+# Adaptive Learning (banco de dados do antixray)
+#
+# enabled: true  -> grava a fingerprint de cada sessao, alimenta a store em
+#                   tres niveis (candidate / verified / reference) e ajusta
+#                   os pesos dos detectores pelo que aprendeu. Os numeros do
+#                   bloco detectors: continuam valendo como ponto de partida.
+# enabled: false -> nada e gravado. Os pesos ficam parados nos valores da
+#                   config e a decisao usa so a rodada atual. Use OFF quando
+#                   quiser o comportamento fixo e previsivel.
+#
+# ATENCAO: ligado, o aprendizado ainda pode ficar vazio. Medido 2026-10-13,
+# com tudo ligado a store ficou em Candidate=0 Verified=0 Reference=0 depois
+# de dezenas de rodadas. O portao de admissao exige consenso de 3 detectores
+# E risco sustentado acima de 70 por 10 minutos (ThreeTierStore.admit). Numa
+# sessao normal isso nao acontece. O log diz o estado:
+#   [AntiXray] [Historical] Candidate=N Verified=N Reference=N
+# A store vive em RAM e se perde no restart; persistir em disco ainda nao foi
+# implementado, entao enabled liga o aprendizado DENTRO de uma execucao.
+learning:
+  enabled: true
+
 # Performance Tuning
 performance:
   max-events-per-player: 1000
