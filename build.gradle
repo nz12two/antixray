@@ -4,7 +4,7 @@ plugins {
 }
 
 group 'com.antixray'
-version '2.5.0'
+version '3.0.0'
 
 java.sourceCompatibility = JavaVersion.VERSION_21
 java.targetCompatibility = JavaVersion.VERSION_21
